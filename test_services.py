@@ -62,3 +62,55 @@ def test_get_departments_sorted(service):
 
 def test_get_departments_empty_db():
     assert CourseService(db={}).get_departments() == []
+
+
+# --- STU-501: Course search tests ---
+
+MOCK_DB_FOR_SEARCH = {
+    "cs": [
+        {"id": "101", "name": "Intro to CS", "prereqs": []},
+        {"id": "202", "name": "Data Structures", "prereqs": []},
+        {"id": "303", "name": "Algorithms", "prereqs": []},
+    ],
+    "math": [
+        {"id": "901", "name": "Calculus", "prereqs": []},
+    ]
+}
+
+
+@pytest.fixture
+def search_service():
+    return CourseService(db=MOCK_DB_FOR_SEARCH)
+
+
+def test_search_courses_partial_name(search_service):
+    courses = search_service.search_courses("cs", "data")
+    assert len(courses) == 1
+    assert courses[0]["name"] == "Data Structures"
+
+
+def test_search_courses_case_insensitive(search_service):
+    courses = search_service.search_courses("cs", "DATA")
+    assert len(courses) == 1
+    assert courses[0]["name"] == "Data Structures"
+
+
+def test_search_courses_whitespace(search_service):
+    courses = search_service.search_courses("cs", "  algo  ")
+    assert len(courses) == 1
+    assert courses[0]["name"] == "Algorithms"
+
+
+def test_search_courses_empty_query(search_service):
+    courses = search_service.search_courses("cs", "")
+    assert courses == MOCK_DB_FOR_SEARCH["cs"]
+
+
+def test_search_courses_no_matches(search_service):
+    courses = search_service.search_courses("cs", "xyz")
+    assert courses == []
+
+
+def test_search_courses_unknown_department(search_service):
+    courses = search_service.search_courses("physics", "data")
+    assert courses is None   
