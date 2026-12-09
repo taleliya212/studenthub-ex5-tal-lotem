@@ -30,6 +30,20 @@ class CourseService:
             return None 
         return self.db[dept]
 
+    def search_courses(self, dept, query):
+        """מחזירה את הקורסים במחלקה שמתאימים לטקסט החיפוש."""
+        courses = self.find_courses_by_dept(dept)
+
+        if courses is None:
+            return None
+
+        query = query.strip().lower()
+
+        return [
+            course for course in courses
+            if query in course["name"].lower()
+        ]
+
     def get_formatted_prereqs(self, course):
         prereq_names = []
         if course["prereqs"]:
