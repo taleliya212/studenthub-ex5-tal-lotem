@@ -19,6 +19,7 @@ from PyQt6.QtWidgets import (
     QTableWidgetItem,
     QHeaderView,
     QAbstractItemView,
+    QLineEdit,
 )
 
 from data import COURSES_DB
@@ -72,6 +73,18 @@ class MainWindow(QMainWindow):
         choose_row.addStretch()                          # דוחף את הבחירות שמאלה
         main_layout.addLayout(choose_row)
 
+        # --- STU-501: שדה לסינון קורסים לפי שם ---
+        self.filter_input = QLineEdit()
+
+        # טקסט רמז שמסביר למשתמש מה ניתן לחפש
+        self.filter_input.setPlaceholderText("Filter by course name...")
+
+        # הוספת כפתור לניקוי מהיר של החיפוש
+        self.filter_input.setClearButtonEnabled(True)
+
+        # הוספת שדה הסינון מעל הטבלה
+        main_layout.addWidget(self.filter_input)
+
         # --- טבלת תוצאות במקום טקסט רץ ---
         self.table = QTableWidget(0, len(COLUMNS))
         self.table.setHorizontalHeaderLabels(COLUMNS)
@@ -93,12 +106,19 @@ class MainWindow(QMainWindow):
         # currentIndexChanged משדר גם נתון: את האינדקס החדש
         self.student_combo.currentIndexChanged.connect(self.refresh_results)
         self.dept_combo.currentIndexChanged.connect(self.refresh_results)
+        # עדכון התוצאות בכל שינוי של טקסט החיפוש
+        self.filter_input.textChanged.connect(self.refresh_results)
 
     def refresh_results(self, _index=None):
         # ⚠️ עדיין Smart UI: קלט + החלטה עסקית + חישוב + תצוגה באותה פונקציה
         student = self.student_combo.currentData()
         dept = self.dept_combo.currentText()
-        courses = self.service.find_courses_by_dept(dept) or []
+        # קריאת טקסט החיפוש משדה הסינון
+        query = self.filter_input.text()
+
+        # קבלת הקורסים המתאימים באמצעות הלוגיקה שב-Service
+        courses = self.service.search_courses(dept, query) or []
+        
         strategy = choose_pricing_strategy(student, dept)
 
         self.table.setRowCount(len(courses))
@@ -128,7 +148,10 @@ class MainWindow(QMainWindow):
             noun = "course" if len(courses) == 1 else "courses"
             self.statusBar().showMessage(f"{len(courses)} {noun} in '{dept}' - prices for {student.name}")
         else:
-            self.statusBar().showMessage(f"No courses in '{dept}' yet")
+            # הודעה למשתמש כאשר אין קורסים המתאימים לחיפוש
+            self.statusBar().showMessage(
+                f"No courses match your search in '{dept}'"
+            )
 
 
 def run_app():
