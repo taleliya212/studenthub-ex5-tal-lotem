@@ -50,3 +50,13 @@ class CsvExporter(BaseReportExporter):
 
     def _generate_footer(self):
         return "\n--- End of Report ---"
+from pathlib import Path
+
+def exporter_for_path(path):
+    """מחזירה את ה-Exporter המתאים לפי סיומת הקובץ."""
+    ext = Path(path).suffix.lower()
+    if ext in (".html", ".htm"):
+        return HtmlExporter()
+    if ext == ".csv":
+        return CsvExporter()
+    raise ValueError(f"Unsupported export format: {ext or '(none)'}")
